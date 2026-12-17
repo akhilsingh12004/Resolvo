@@ -22,7 +22,7 @@ Establish the development environment and basic project structure.
 - Running Express server on localhost:3000
 - MongoDB connection established
 - Environment configuration in place
-- Basic health check endpoint (`GET /health`)
+- Basic health check endpoint (`GET /api/health`)
 
 ### Dependencies
 - None (foundation phase)

@@ -1,0 +1,13 @@
+.health-check {
+  width: min(100% - 2rem, 42rem);
+  margin: auto;
+  padding: 2rem;
+}
+
+.health-check h1 {
+  margin-bottom: 1.5rem;
+}
+
+.health-check p {
+  margin-top: 0.75rem;
+}
