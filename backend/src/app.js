@@ -62,23 +62,7 @@ export function createApp({
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/projects', projectRoutes);
 
-  app.get('/api/health', (_req, res) => {
-    const databaseConnected = isDatabaseConnected();
-
-    res.status(databaseConnected ? 200 : 503).json({
-      success: databaseConnected,
-      data: {
-        status: databaseConnected ? 'ok' : 'degraded',
-        service: 'resolvo-backend',
-        database: databaseConnected ? 'connected' : 'disconnected',
-        timestamp: new Date().toISOString(),
-      },
-      message: databaseConnected ? 'Service is healthy' : 'Database unavailable',
-      error: databaseConnected ? null : 'DATABASE_UNAVAILABLE',
-    });
-  });
-
-  app.get('/api/v1/health', (_req, res) => {
+  app.get(['/api/health', '/api/v1/health'], (_req, res) => {
     const databaseConnected = isDatabaseConnected();
     return res.status(databaseConnected ? 200 : 503).json({
       success: databaseConnected,

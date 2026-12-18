@@ -284,3 +284,6 @@ h1, h2 { font-family: Manrope, 'DM Sans', sans-serif; }
 @media (max-width: 760px) {
   .sidebar .signout-button { display: block; }
 }
+
+.project-entry { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.project-entry > .button { justify-self: start; }

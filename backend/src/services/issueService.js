@@ -281,3 +281,15 @@ export async function addIssueComment(projectId, issueId, userId, body) {
 export function getActiveIssueStatuses() {
   return activeStatuses;
 }
+
+export async function getIssueDetails(projectId, issueId) {
+  const issue = await Issue.findOne({ _id: issueId, project: projectId })
+    .populate('reporter', 'name email')
+    .populate('assignee', 'name email')
+    .populate('comments.author', 'name email')
+    .populate('activity.actor', 'name email')
+    .populate('verificationHistory.verifier', 'name email')
+    .lean();
+  if (!issue) throw new AppError('Issue not found', 404, 'NOT_FOUND');
+  return (await withProjectRisk(projectId, [issue]))[0];
+}

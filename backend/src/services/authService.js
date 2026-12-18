@@ -97,3 +97,11 @@ export async function login({ email, password }) {
 export function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email };
 }
+
+export async function revokeSession(sessionId) {
+  await Session.updateOne({ _id: sessionId, revokedAt: null }, { $set: { revokedAt: new Date() } });
+}
+
+export async function revokeAllSessions(userId) {
+  await User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
+}

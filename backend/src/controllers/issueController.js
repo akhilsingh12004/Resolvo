@@ -1,4 +1,4 @@
-import { addIssueComment, createIssue, listIssues, transitionIssue, updateIssue } from '../services/issueService.js';
+import { addIssueComment, createIssue, getIssueDetails, listIssues, transitionIssue, updateIssue } from '../services/issueService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { success } from '../utils/response.js';
 
@@ -28,4 +28,8 @@ export const patchIssue = asyncHandler(async (req, res) => {
 export const postIssueComment = asyncHandler(async (req, res) => {
   const issue = await addIssueComment(req.project.id, req.params.issueId, req.user.id, req.body.body);
   success(res, issue, 'Comment added', 201);
+});
+
+export const getIssue = asyncHandler(async (req, res) => {
+  success(res, await getIssueDetails(req.project.id, req.params.issueId));
 });

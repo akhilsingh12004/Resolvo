@@ -9,6 +9,8 @@ describe('GET /api/health', () => {
     const response = await request(app).get('/api/health');
 
     assert.equal(response.status, 200);
+    const versioned = await request(app).get('/api/v1/health').expect(200);
+    assert.equal(versioned.body.data.database, 'connected');
     assert.equal(response.body.data.status, 'ok');
     assert.equal(response.body.data.database, 'connected');
     assert.equal(response.body.error, null);

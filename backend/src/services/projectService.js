@@ -63,3 +63,15 @@ export async function removeMember(project, memberId) {
 export function serializeMember(member) {
   return { user: member.user.toString(), role: member.role };
 }
+
+export async function updateProject(project, input) {
+  if (project.status === 'archived'
+    && (input.status !== 'active' || Object.keys(input).length !== 1)) {
+    throw new AppError('Reactivate the project before changing its details', 409, 'PROJECT_ARCHIVED');
+  }
+  const allowed = ['name', 'description', 'modules', 'status'];
+  for (const key of allowed) {
+    if (key in input) project[key] = input[key];
+  }
+  await project.save();
+}

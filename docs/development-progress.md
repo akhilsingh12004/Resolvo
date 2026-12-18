@@ -8,6 +8,8 @@ The [README](../README.md) is the current runbook. Recovery details follow the h
 |---|---|
 | Backend tests | 18 of 18 passed |
 | Local MongoDB integration | 1 of 1 passed, random isolated database, connection closed |
+| npm.cmd --prefix frontend test | 3/3 issue policy and 3/3 React component tests passed |
+| npm.cmd --prefix frontend run test:e2e | 1/1 Playwright workflow passed after Vite build |
 | Vite production build and Oxlint | Passed, no lint warnings |
 | Backend build | Entry syntax passed |
 | Backend and frontend npm audits | Zero vulnerabilities reported for each |
@@ -130,3 +132,19 @@ The public GitHub repository was accessible at commit 105fd70 during review. Tha
 ### Screenshot refresh
 
 Rebuilt the frontend and captured the overview and release screens using disposable demo records with sample dates. Verified both screenshots visually, including the same critical payment issue and blocked release score of 86. Closed the test listener and removed the temporary database.
+
+## Issue workflow and structure review
+
+Confirmed inconsistent report permissions, missing rejection notes on Resolved → In progress drops, and no admin UI for closing open reports without a fix. The list and board now share role and transition rules. Rejecting from Testing or Resolved requires notes. Admins choose Duplicate with a different project-local original, or Won’t fix. The selector uses the 200 recently updated issues loaded for the project. The API remains authoritative.
+
+Extracted page views, forms, board, dialogs, sidebar, authentication and workspace loading from App.jsx. Moved inline route handlers into controllers and services. Removed the unused frontend health client and empty root scaffold directories. Both API health endpoints remain available.
+
+Verification passed sequentially with 18 backend tests, one expanded isolated MongoDB workflow, three frontend policy tests, Vite production build, Oxlint and backend entry syntax. Both npm audits reported zero vulnerabilities. A headless Chrome check with temporary admin and QA accounts confirmed report controls on three pages, simulated drag/drop requesting notes, saved reopening, duplicate and won’t-fix closures and navigation. The API confirmed the resulting statuses. This used synthetic drag events, not physical pointer input. The temporary database and listener were cleaned up.
+
+## Submission verification on 2026-12-18
+
+Codex added admin archive and restore controls to Projects and a separate account-wide sign-out action. Both ask for confirmation. The two health URLs now share a handler. Removed four unused Vite assets and confirmed the old root src directory was absent. The preceding issue workflow and component refactor is included in this run.
+
+Sequential checks from the root passed in this order. Backend unit and HTTP checks passed 18/18, isolated MongoDB integration 1/1, frontend tests 6/6, Vite build, Chrome workflow 1/1, Oxlint and backend entry syntax. Both npm audits reported zero vulnerabilities. React rendering tests check project controls for admins, developers and QA. Playwright used three separate browser contexts, an ephemeral local server and a random test database. It exercised sign-in, archive and restore, pointer drag, the fix form, four QA gates at 390 × 844, persisted closure and a 401 for a second owner session after logout-all. Test processes exited with teardown enabled.
+
+This is automated Codex verification. Akhil separately reported checking buttons, functions and connections, adding a member, assigning work and reporting an issue. No additional Code0 use or personal testing is attributed to this run. Chrome emulation does not establish physical-device or cross-browser support. Session storage, the bounded issue list and state-based navigation remain as documented in the README.

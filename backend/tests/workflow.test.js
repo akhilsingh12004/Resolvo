@@ -124,12 +124,21 @@ test('isolated MongoDB project, QA and release workflow', { timeout: 30000 }, as
   await move(qa, 'testing');
   await move(admin, 'resolved', { verification }, 403);
   await move(qa, 'resolved', { verification });
+  await move(qa, 'in_progress', {}, 400);
+  await move(qa, 'in_progress', { verification: { comment: 'Regression after approval' } });
+  const reopened = await qa('get', item);
+  assert.equal(reopened.status, 'in_progress');
+  assert.equal(reopened.verificationHistory.at(-1).comment, 'Regression after approval');
+  assert.equal(reopened.fixedBy, null);
+  await move(admin, 'ready_for_qa', { fixDescription: 'Fix regression' });
+  await move(qa, 'testing');
+  await move(qa, 'resolved', { verification });
   await move(admin, 'closed', {}, 403);
   await move(qa, 'closed');
   const saved = await dev('get', item);
   assert.equal(saved.status, 'closed');
-  assert.equal(saved.reopenCount, 1);
-  assert.deepEqual(saved.verificationHistory.map(v => v.passed), [false, true]);
+  assert.equal(saved.reopenCount, 2);
+  assert.deepEqual(saved.verificationHistory.map(v => v.passed), [false, true, false, true]);
   assert.equal((await readiness()).status, 'ready');
   await admin('patch', rel, { ciPassed: 'false' }, 400);
   await admin('patch', rel, { ciPassed: false });
@@ -142,6 +151,21 @@ test('isolated MongoDB project, QA and release workflow', { timeout: 30000 }, as
   const scored = await admin('get', issues);
   assert.equal(scored.find(row => row._id === copies[0]._id).risk.score, 82);
   assert.equal((await readiness()).blockingIssues.length, 2);
+  const duplicateStatus = issues + '/' + copies[0]._id + '/status';
+  const duplicate = { status: 'closed', resolution: 'duplicate', duplicateOf: issue._id };
+  await qa('patch', duplicateStatus, duplicate, 403);
+  await dev('patch', duplicateStatus, { status: 'closed', resolution: 'wontfix' }, 403);
+  await admin('patch', duplicateStatus, { status: 'closed', resolution: 'duplicate' }, 400);
+  await admin('patch', duplicateStatus, { ...duplicate, duplicateOf: copies[0]._id }, 400);
+  const dismissed = await admin('patch', duplicateStatus, duplicate);
+  assert.equal(dismissed.duplicateOf, issue._id);
+  assert.equal(dismissed.resolution, 'duplicate');
+  const declined = await admin('patch', issues + '/' + copies[1]._id + '/status', {
+    status: 'closed', resolution: 'wontfix',
+  });
+  assert.equal(declined.resolution, 'wontfix');
+  assert.equal(declined.verificationHistory.length, 0);
+  assert.equal((await readiness()).unresolvedCount, 0);
   await admin('delete', path + '/members/' + developer.user.id);
   await dev('get', item, undefined, 404);
   await admin('delete', path);

@@ -1,4 +1,4 @@
-import { addMember, createProject, listProjects, removeMember } from '../services/projectService.js';
+import { addMember, createProject, listProjects, removeMember, updateProject } from '../services/projectService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { success } from '../utils/response.js';
 
@@ -17,4 +17,27 @@ export const postMember = asyncHandler(async (req, res) => {
 export const deleteMember = asyncHandler(async (req, res) => {
   await removeMember(req.project, req.params.userId);
   success(res, null, 'Project member removed');
+});
+
+export function getProject(req, res) {
+  success(res, req.project);
+}
+
+export function getTeam(req, res) {
+  success(res, {
+    members: req.project.members.map(({ user, role }) => ({
+      user: { id: user.id, name: user.name, email: user.email },
+      role,
+    })),
+  });
+}
+
+export const patchProject = asyncHandler(async (req, res) => {
+  await updateProject(req.project, req.body);
+  success(res, req.project, 'Project updated');
+});
+
+export const archiveProject = asyncHandler(async (req, res) => {
+  await updateProject(req.project, { status: 'archived' });
+  success(res, null, 'Project archived');
 });

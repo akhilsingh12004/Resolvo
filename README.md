@@ -8,7 +8,7 @@ Teams can spend hours triaging duplicate reports and still ship a fix that nobod
 
 ## What you can do
 
-- Register, sign in, view your identity and sign out this session. Each project has its own admins, developers and QA testers; the API also provides account-wide sign-out.
+- Register, sign in and view your identity. Choose **Sign out** for this session or **Sign out all devices** to invalidate every current login. Each project has its own admins, developers and QA testers.
 - Create projects, edit module suggestions, add registered members by email and assign developers. Project lists include MongoDB issue counts.
 - Report a defect with steps, expected and actual outcomes, impact, severity, priority, module and target release. Search the list, filter severity, sort by risk or priority, discuss findings and inspect activity.
 - Move issues with board buttons or drag cards. The API checks the transition and actor before persisting changes. Review current status, severity and module distributions in Analytics.
@@ -60,7 +60,7 @@ Start with a fresh project for this single-issue walkthrough.
 1. Register three accounts in separate browser profiles, signing in after each registration prompt. As the first user create Storefront with a Checkout module. Under Team add the second account as Developer and the third as QA Tester.
 2. As admin create release 1.0 with 95% coverage and passing CI. With no issues it shows insufficient data. Report a critical payment failure linked to 1.0. Releases now lists its key as a blocker.
 3. Open the issue, assign the developer and inspect the severity contribution of 40. In the developer session click Refresh, open My issues, start work and submit a fix description.
-4. As QA refresh the Board, start testing, open Record QA checks and reject with a note. The issue returns to In progress. Resubmit as developer, then test again as QA, check all four gates, pass verification and close.
+4. As QA refresh the Board, start testing and choose **Reject & reopen**. Enter rejection notes to return the issue to In progress. Resubmit as developer, then test again as QA, choose **Record QA checks**, check all four gates, pass verification and close.
 5. Refresh Releases. With this single issue closed the score is 95, closure is 100% and one of two QA attempts passed. File another report with the same title to see the advisory 100% title match.
 
 ## Architecture and decisions
@@ -71,7 +71,7 @@ Resolvo uses the MERN stack (MongoDB, Express.js, React.js and Node.js). React 1
 
 1. **Duplicate detection** compares the title and description with up to 200 recent reports in the same project. Exact titles ignore case and surrounding spaces. Otherwise, after ten prior reports, smoothed TF-IDF downweights common words and cosine similarity compares vector directions. Up to five matches at 0.75 or higher appear after submission. This measures word overlap and can miss paraphrases.
 2. **Risk** uses the design's 40/30/30 weighting. Severity contributes 10, 20, 30 or 40 points. Each similar report in the last 30 days adds six points up to 30. A recent similar verification contributes up to 30, decaying by 0.6 per day. With recent repeats but no verification, recency contributes 30. A first report gets severity alone. The total is rounded and bounded to 100. Display bands start at 0, 25, 50 and 75. Release policy independently flags scores of 70 or above.
-3. **QA** follows Open → In progress → Ready for QA → Testing → Resolved → Closed. An admin or assigned developer submits a described fix. A different QA tester or admin verifies the test case, test result, regression check and documentation. Rejection clears current evidence and preserves attempt history. The same independent reviewer may close. The API also supports admin disposition of an open duplicate or won't-fix report. This disposition supplies no QA evidence.
+3. **QA** follows Open → In progress → Ready for QA → Testing → Resolved → Closed. An admin or assigned developer submits a described fix. A different QA tester or admin verifies the test case, test result, regression check and documentation. Rejection clears current evidence and preserves attempt history. The same independent reviewer may close. Admins can select **Close without a fix** on an open issue or drag it to Closed. Choose **Duplicate** and select another issue from the project, or choose **Won’t fix**. Neither decision counts as QA verification.
 4. **Readiness** deducts 10/5/2/1 per unclosed critical/high/medium/low issue, capped at 100, then multiplies by coverage fraction with a 0.5 floor. Incomplete verification of recorded fixes zeros the score. Missing issues, coverage, CI or verified QA history leave the score unavailable. Critical or high-risk unclosed issues, high severity open over seven days, failed CI, coverage below 50%, rejected fixes awaiting resubmission and incomplete recorded fixes block readiness regardless of score. Otherwise 80+ is ready, 60–79 conditional and lower scores are not ready. Closure and historical QA pass rates are shown separately so earlier failures remain visible after a successful retest.
 
 ## API quick reference
@@ -89,23 +89,25 @@ All paths below use /api/v1. Send JSON and Authorization with a Bearer token exc
 | PATCH, POST | P/issues/:issueId/status (transition), P/issues/:issueId/comments (comment) |
 | PATCH, GET | P/releases/:releaseId (edit), P/releases/:releaseId/readiness (evaluate) |
 
-See the [executable API workflow](backend/tests/workflow.test.js) for payloads. Earlier design documents describe proposals including /bugs, separate roles, bcrypt and Jest. The routes, models and tests above describe the current implementation.
+See the [implementation walkthrough](docs/walkthrough.md) for design decisions and the [executable API workflow](backend/tests/workflow.test.js) for payloads. Earlier design documents describe proposals including /bugs, separate roles, bcrypt and Jest. The routes, models and tests above describe the current implementation.
 
 ## Verification on 18 December 2026
 
-Run sequentially from root. The integration suite requires local MongoDB on 127.0.0.1:27017, uses a fresh random database name, ignores the application database URI and removes only its test database during teardown.
+Run sequentially from root. The integration and browser suites each use a fresh database on local MongoDB at 127.0.0.1:27017 and remove it during teardown. The browser test requires installed Google Chrome, both dependency sets and a fresh frontend build with the default relative API path. It starts its own loopback server.
 
 | Command | Observed result |
 |---|---|
 | npm.cmd --prefix backend test | 18/18 Node runner unit and Supertest HTTP checks passed |
 | npm.cmd --prefix backend run test:integration | 1/1 multi-account MongoDB workflow passed |
+| npm.cmd --prefix frontend test | 3/3 permission and transition checks and 3/3 React component checks passed |
 | npm.cmd --prefix frontend run build | Vite production bundle passed |
+| npm.cmd --prefix frontend run test:e2e | 1/1 Playwright workflow passed in headless Chrome |
 | npm.cmd --prefix frontend run lint | Oxlint passed without warnings |
 | npm.cmd --prefix backend run build | Entry-point syntax check passed |
 | npm.cmd --prefix backend audit | Zero reported vulnerabilities |
 | npm.cmd --prefix frontend audit | Zero reported vulnerabilities |
 
-Direct and proxied health returned 200 connected. A browser smoke test covered registration, project and release creation, critical issue creation and editing, board buttons through fix submission, blocker display and sign-out. Multi-account QA was tested through the API. See [verification history](docs/development-progress.md).
+Direct and proxied health returned 200 connected. A browser smoke test covered registration, project and release creation, critical issue creation and editing, board buttons through fix submission, blocker display and sign-out. The automated browser workflow signs in three users, archives and reactivates a project, drags an assigned card, submits a fix, completes independent QA at 390 × 844 and checks that account-wide sign-out invalidates another session. See [verification history](docs/development-progress.md).
 
 ## AI development experience
 
@@ -122,7 +124,7 @@ The [activity log](docs/code0-experience.md) links each task to its design docum
 ## Limitations and next steps
 
 - Atlas and deployment remain unverified. No hosted services or demo credentials are supplied. CI and coverage are manually entered. Readiness is advisory.
-- The board, dashboard and client search show up to 200 recently updated issues. Release checks include all linked issues, with a bounded project history for similarity. Add pagination and cached similarity indexes for larger teams.
-- Membership roles are assigned on addition. To change a non-owner role, remove and re-add the user. Archived projects are read-only until an admin reactivates them through the API. Live updates require Refresh. Editing is limited to open and in-progress reports.
-- Passwords use versioned Node scrypt hashes; existing hashes are upgraded on successful login. HS256 tokens expire after 24 hours and each token is tied to a revocable database session. Browser sessionStorage is accessible to scripts. API logout revokes the current session; `/auth/logout-all` revokes all account tokens. Registration uses the same response for new and existing addresses and asks the user to sign in. Login and registration limits are shared through MongoDB; login also has a normalized-account limit. If offline, the client only clears local state. Account recovery and reducing script-accessible token exposure remain future hardening work.
-- Add automated browser coverage for drag-and-drop, mobile layouts and multi-account QA. Review access control and configuration again before production use.
+- The board, dashboard, duplicate original selector and client search show up to 200 recently updated issues. Release checks include all linked issues, with a bounded project history for similarity. Add pagination and cached similarity indexes for larger teams.
+- Membership roles are assigned on addition. To change a non-owner role, remove and re-add the user. Archived projects are read-only until an admin reactivates them with **Reactivate project** under Projects. Use **Archive project** there to freeze changes. Live updates require Refresh. Editing is limited to open and in-progress reports.
+- Passwords use versioned Node scrypt hashes; existing hashes are upgraded on successful login. HS256 tokens expire after 24 hours and each token is tied to a revocable database session. Browser sessionStorage is accessible to scripts. API logout revokes the current session; `/auth/logout-all` revokes all account tokens. Registration uses the same response for new and existing addresses and asks the user to sign in. Login and registration limits are shared through MongoDB; login also has a normalized-account limit. Offline, ordinary sign-out clears local state only. Signing out all devices requires a server response. Account recovery and reducing script-accessible token exposure remain future hardening work.
+- Navigation uses React state. Pages do not have shareable URLs or browser history entries. Browser automation covers Chrome and one phone viewport. Review access control and configuration again before production use.
