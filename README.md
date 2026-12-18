@@ -6,6 +6,14 @@ Find defects. Validate fixes. Release with confidence.
 
 Teams can spend hours triaging duplicate reports and still ship a fix that nobody verified. Resolvo gives a small team a shared defect queue, shows why an issue deserves attention and identifies what still blocks a release.
 
+## Documentation
+
+- **[Implementation walkthrough](docs/walkthrough.md)** follows a payment bug from reporting to independent QA and explains authentication, risk scoring and release decisions.
+- **[Code0 activity log](docs/code0-experience.md)** describes three design tasks, what Akhil checked independently and how the implementation evolved.
+- **[Screenshots](#screenshots)** show the project dashboard and why a release scoring 86 can still be blocked.
+
+The [docs folder](docs/) also contains the original design proposals for [requirements](docs/requirements.md), [architecture](docs/architecture.md), [database](docs/database-design.md), [API](docs/api-design.md), [business rules](docs/business-logic.md), [security](docs/security-design.md) and [testing](docs/testing-strategy.md). Some details changed during development. For current behavior, start with the walkthrough and [API quick reference](#api-quick-reference).
+
 ## What you can do
 
 - Register, sign in and view your identity. Choose **Sign out** for this session or **Sign out all devices** to invalidate every current login. Each project has its own admins, developers and QA testers.
@@ -107,7 +115,7 @@ Run sequentially from root. The integration and browser suites each use a fresh 
 | npm.cmd --prefix backend audit | Zero reported vulnerabilities |
 | npm.cmd --prefix frontend audit | Zero reported vulnerabilities |
 
-Direct and proxied health returned 200 connected. A browser smoke test covered registration, project and release creation, critical issue creation and editing, board buttons through fix submission, blocker display and sign-out. The automated browser workflow signs in three users, archives and reactivates a project, drags an assigned card, submits a fix, completes independent QA at 390 × 844 and checks that account-wide sign-out invalidates another session. See [verification history](docs/development-progress.md).
+Direct and proxied health returned 200 connected. A browser smoke test covered registration, project and release creation, critical issue creation and editing, board buttons through fix submission, blocker display and sign-out. The automated browser workflow signs in three users, archives and reactivates a project, drags an assigned card, submits a fix, completes independent QA at 390 × 844 and checks that account-wide sign-out invalidates another session. See the [API integration test](backend/tests/workflow.test.js) and [browser test](frontend/e2e/workflow.mjs).
 
 ## AI development experience
 
