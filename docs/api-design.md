@@ -1,5 +1,7 @@
 # API Design
 
+> Original design proposal. Current routes use /issues, /auth/me and project-scoped releases. See the README API table.
+
 ## Overview
 
 The API is a RESTful API built with Express.js, using JWT for authentication. All endpoints are versioned under `/api/v1/`. Request and response bodies use JSON.

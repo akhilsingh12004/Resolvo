@@ -1,5 +1,7 @@
 # Business Logic
 
+> Original design proposal. The current workflow uses six states and independent approval. See the README for scoring, missing evidence and blocker rules.
+
 ## Overview
 
 This document defines the core business logic for Resolvo, including bug lifecycle transitions, duplicate detection, defect risk scoring, QA verification requirements, and release readiness scoring.

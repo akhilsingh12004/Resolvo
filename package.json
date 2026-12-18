@@ -4,10 +4,10 @@
   "private": true,
   "description": "Resolvo Software Quality Intelligence and Release Readiness Platform",
   "scripts": {
-    "dev:backend": "npm --prefix resolvo-backend run dev",
-    "dev:frontend": "npm --prefix resolvo-frontend run dev",
-    "start": "npm --prefix resolvo-backend start",
-    "build": "npm --prefix resolvo-frontend run build",
-    "test": "npm --prefix resolvo-backend test"
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start": "npm --prefix backend start",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test"
   }
 }

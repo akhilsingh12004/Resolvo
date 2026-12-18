@@ -1,5 +1,7 @@
 # Security Design
 
+> Original design proposal. The current implementation uses salted scrypt, HS256, sessionStorage and token versions. See the README for remaining limitations.
+
 ## Overview
 
 This document defines security practices for Resolvo, including authentication, authorization, input validation, access control, vulnerability protection, and environment variable management.

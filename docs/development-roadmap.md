@@ -1,5 +1,7 @@
 # Development Roadmap
 
+> Original design proposal. For verified implementation status see development-progress.md.
+
 ## Overview
 
 This roadmap breaks down the Resolvo implementation into manageable phases, prioritizing essential MVP features for delivery within the 72-hour deadline. Each phase has clear dependencies and deliverables.

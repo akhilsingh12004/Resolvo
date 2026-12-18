@@ -1,5 +1,7 @@
 # Database Design
 
+> Original design proposal. Current models embed memberships and QA history and store releases separately. See backend/src/models.
+
 ## Overview
 
 The application uses MongoDB as the primary database with Mongoose ODM for schema definition and interaction. The data model is designed to support project management, bug tracking, user roles, and quality metrics.

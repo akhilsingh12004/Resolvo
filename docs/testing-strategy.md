@@ -1,5 +1,7 @@
 # Testing Strategy
 
+> Original design proposal. Actual commands use node --test and Supertest. See the README verification table.
+
 ## Overview
 
 This document defines the testing strategy for Resolvo, covering unit testing, integration testing, functional testing, and negative testing approaches.

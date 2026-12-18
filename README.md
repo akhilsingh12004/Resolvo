@@ -1,1 +1,116 @@
-# resolvo
+# Resolvo
+
+**Software Quality Intelligence & Release Readiness Platform**
+
+Find defects. Validate fixes. Release with confidence.
+
+Teams can spend hours triaging duplicate reports and still ship a fix that nobody verified. Resolvo gives a small team a shared defect queue, shows why an issue deserves attention and identifies what still blocks a release.
+
+## What you can do
+
+- Register, sign in, view your identity and sign out across sessions. Each project has its own admins, developers and QA testers.
+- Create projects, edit module suggestions, add registered members by email and assign developers. Project lists include MongoDB issue counts.
+- Report a defect with steps, expected and actual outcomes, impact, severity, priority, module and target release. Search the list, filter severity, sort by risk or priority, discuss findings and inspect activity.
+- Move issues with board buttons or drag cards. The API checks the transition and actor before persisting changes. Review current status, severity and module distributions in Analytics.
+- Review ranked textual matches after filing, inspect risk contributions, test a fix, reject it with notes or approve it. Inspect missing evidence and named blockers for each release.
+
+## Run locally
+
+Tested with Node.js 22.16.0, npm 10.9.2 and a local MongoDB service on port 27017. Start MongoDB first or supply a reachable Atlas database. Run these PowerShell commands from the repository root.
+
+~~~powershell
+npm.cmd --prefix backend ci
+npm.cmd --prefix frontend ci
+if (-not (Test-Path backend/.env)) {
+  Copy-Item backend/.env.example backend/.env
+  node -e "const fs=require('node:fs'),p='backend/.env'; fs.writeFileSync(p,fs.readFileSync(p,'utf8').replace('replace-with-random-secret',require('node:crypto').randomBytes(48).toString('hex')))"
+}
+~~~
+
+Review backend/.env locally. Keep it out of Git. No root dependency installation is needed.
+
+| Setting | Where | Purpose |
+|---|---|---|
+| MONGODB_URI | backend, required | Local example uses mongodb://127.0.0.1:27017/resolvo. For Atlas use a dedicated database user and an allowed client address. |
+| JWT_SECRET | backend, required | Unique random signing secret of at least 32 characters |
+| PORT | backend | Defaults to 3000 |
+| NODE_ENV | backend | Set development for local startup logging |
+| CORS_ORIGINS | backend | Comma-separated explicit origins, defaults to http://localhost:5173 |
+| VITE_API_BASE_URL | frontend, optional | Defaults to /api/v1. Set a full public API base including /api/v1 for separate hosting. |
+| VITE_BACKEND_PROXY_TARGET | Vite process environment, optional | Defaults to http://localhost:3000. Set in the shell before starting Vite if the backend port changes. |
+
+Run **npm.cmd run dev:backend** and **npm.cmd run dev:frontend** in separate terminals at the root. Open [Resolvo](http://localhost:5173) and check [proxied database health](http://localhost:5173/api/health). A connected database returns HTTP 200. For a non-watching backend use **npm.cmd start**. Vite's development proxy does not ship with the production bundle.
+
+## Short demonstration
+
+1. Register three accounts in separate browser profiles. As the first user create Storefront with a Checkout module. Under Team add the second account as Developer and the third as QA Tester.
+2. As admin create release 1.0 with 95% coverage and passing CI. With no issues it shows insufficient data. Report a critical payment failure linked to 1.0. Releases now lists its key as a blocker.
+3. Open the issue, assign the developer and inspect the severity contribution of 40. In the developer session click Refresh, open My issues, start work and submit a fix description.
+4. As QA refresh the Board, start testing, open Record QA checks and reject with a note. The issue returns to In progress. Resubmit as developer, then test again as QA, check all four gates, pass verification and close.
+5. Refresh Releases. With this single issue closed the score is 95, closure is 100% and one of two QA attempts passed. File another report with the same title to see the advisory 100% title match.
+
+## Architecture and decisions
+
+React 19 and Vite serve the client in **frontend/**. The fetch client in frontend/src/services/api.js sends bearer tokens to an Express 4 modular monolith in **backend/**. Routes apply authentication and membership checks, controllers delegate to services, and Mongoose persists Users, Projects, Issues and Releases in MongoDB. Roles live on project memberships. Issues embed comments, transitions and QA attempts. An atomic project counter reserves issue numbers and a compound unique index protects project keys. Failed writes may leave gaps.
+
+### Four decisions you can inspect
+
+1. **Duplicate detection** compares the title and description with up to 200 recent reports in the same project. Exact titles ignore case and surrounding spaces. Otherwise, after ten prior reports, smoothed TF-IDF downweights common words and cosine similarity compares vector directions. Up to five matches at 0.75 or higher appear after submission. This measures word overlap and can miss paraphrases.
+2. **Risk** uses the design's 40/30/30 weighting. Severity contributes 10, 20, 30 or 40 points. Each similar report in the last 30 days adds six points up to 30. A recent similar verification contributes up to 30, decaying by 0.6 per day. With recent repeats but no verification, recency contributes 30. A first report gets severity alone. The total is rounded and bounded to 100. Display bands start at 0, 25, 50 and 75. Release policy independently flags scores of 70 or above.
+3. **QA** follows Open → In progress → Ready for QA → Testing → Resolved → Closed. An admin or assigned developer submits a described fix. A different QA tester or admin verifies the test case, test result, regression check and documentation. Rejection clears current evidence and preserves attempt history. The same independent reviewer may close. The API also supports admin disposition of an open duplicate or won't-fix report. This disposition supplies no QA evidence.
+4. **Readiness** deducts 10/5/2/1 per unclosed critical/high/medium/low issue, capped at 100, then multiplies by coverage fraction with a 0.5 floor. Incomplete verification of recorded fixes zeros the score. Missing issues, coverage, CI or verified QA history leave the score unavailable. Critical or high-risk unclosed issues, high severity open over seven days, failed CI, coverage below 50%, rejected fixes awaiting resubmission and incomplete recorded fixes block readiness regardless of score. Otherwise 80+ is ready, 60–79 conditional and lower scores are not ready. Closure and historical QA pass rates are shown separately so earlier failures remain visible after a successful retest.
+
+## API quick reference
+
+All paths below use /api/v1. Send JSON and Authorization with a Bearer token except for health, registration and login. Responses use success, data, message and error. Project routes require membership. P stands for /projects/:projectId.
+
+| Methods | Paths |
+|---|---|
+| GET | /health, /auth/me, /projects, P, P/team |
+| POST | /auth/register, /auth/login, /auth/logout, /projects |
+| PATCH, DELETE | P (update or archive) |
+| POST, DELETE | P/members (add), P/members/:userId (remove) |
+| GET, POST | P/issues, P/releases |
+| GET, PATCH | P/issues/:issueId |
+| PATCH, POST | P/issues/:issueId/status (transition), P/issues/:issueId/comments (comment) |
+| PATCH, GET | P/releases/:releaseId (edit), P/releases/:releaseId/readiness (evaluate) |
+
+See the [executable API workflow](backend/tests/workflow.test.js) for payloads. Earlier design documents describe proposals including /bugs, separate roles, bcrypt and Jest. The routes, models and tests above describe the current implementation.
+
+## Verification on 18 December 2026
+
+Run sequentially from root. The integration suite requires local MongoDB on 127.0.0.1:27017, uses a fresh random database name, ignores the application database URI and removes only its test database during teardown.
+
+| Command | Observed result |
+|---|---|
+| npm.cmd --prefix backend test | 18/18 Node runner unit and Supertest HTTP checks passed |
+| npm.cmd --prefix backend run test:integration | 1/1 multi-account MongoDB workflow passed |
+| npm.cmd --prefix frontend run build | Vite production bundle passed |
+| npm.cmd --prefix frontend run lint | Oxlint passed without warnings |
+| npm.cmd --prefix backend run build | Entry-point syntax check passed |
+| npm.cmd --prefix backend audit | Zero reported vulnerabilities |
+| npm.cmd --prefix frontend audit | Zero reported vulnerabilities |
+
+Direct and proxied health returned 200 connected. A browser smoke test covered registration, project and release creation, critical issue creation and editing, board buttons through fix submission, blocker display and sign-out. Multi-account QA was tested through the API. See [verification history](docs/development-progress.md).
+
+## AI development experience
+
+The tracked Code0 plan documents five relevant activities selected for this assessment. The following checks were performed during Codex recovery. Developer verification is still to be recorded in the [activity log](docs/code0-experience.md).
+
+| Code0 activity | Independent check and current outcome |
+|---|---|
+| Architecture plan | Followed frontend requests through Express controllers and services to MongoDB. Both health paths worked. |
+| Database design | Compared collections and indexes with Mongoose. Memberships are embedded and concurrent creates received distinct keys. |
+| API design | Exercised scoped resources with Supertest. An outsider received 404 and non-admin assignment received 403. |
+| Business rules | Tested similarity, risk boundaries, QA rejection and a release blocker despite a score of 98. |
+| Testing strategy | Ran the proposed isolated workflow with Node's test runner, Supertest and local MongoDB. |
+
+Codex handled recovery, fixes, additional tests, browser checks and this report. The original interrupted execution is not counted as a successful test.
+
+## Limitations and next steps
+
+- Atlas and deployment remain unverified. No hosted services or demo credentials are supplied. CI and coverage are manually entered. Readiness is advisory.
+- The board, dashboard and client search show up to 200 recently updated issues. Release checks include all linked issues, with a bounded project history for similarity. Add pagination and cached similarity indexes for larger teams.
+- Membership roles are assigned on addition. To change a non-owner role, remove and re-add the user. Archiving is a status change. Live updates require Refresh. Editing is limited to open and in-progress reports.
+- Passwords use salted Node scrypt. HS256 tokens expire after 24 hours. Browser sessionStorage is accessible to scripts. Successful API logout invalidates all tokens for the account. If offline, the client only clears local state. Further hardening should cover session isolation, rate limits across instances, and account recovery.
+- Add automated browser coverage for drag-and-drop, mobile layouts and multi-account QA. Review access control and configuration again before production use.
