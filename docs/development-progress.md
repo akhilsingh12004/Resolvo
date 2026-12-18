@@ -126,3 +126,7 @@ Akhil reported checking controls, functions and connections, adding a member, re
 Two screenshots show the production bundle using synthetic accounts and project data created via the API in a disposable local database. The release screen showed a score of 86 and a critical blocker. The temporary database and test listener were closed after capture. The application development servers were left running.
 
 The public GitHub repository was accessible at commit 105fd70 during review. That revision predates the local session and authorization changes and the screenshot documentation.
+
+### Screenshot refresh
+
+Rebuilt the frontend and captured the overview and release screens using disposable demo records with sample dates. Verified both screenshots visually, including the same critical payment issue and blocked release score of 86. Closed the test listener and removed the temporary database.

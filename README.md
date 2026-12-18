@@ -43,7 +43,7 @@ Run **npm.cmd run dev:backend** and **npm.cmd run dev:frontend** in separate ter
 
 ## Screenshots
 
-These screenshots show the running React production build with fictional accounts and an isolated MongoDB database.
+These screenshots show the running React production build with demo accounts and sample issues in an isolated MongoDB database.
 
 **Project overview.** Five issues are at different stages of the workflow. Two are awaiting QA and one is critical.
 
