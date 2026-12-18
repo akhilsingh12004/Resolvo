@@ -2,7 +2,7 @@
 
 ## Current results on 2026-12-18
 
-The [README](../README.md) is the current runbook. Recovery details follow the historical ledger. Local MERN workflows verified. Atlas and external deployment were not tested. The tracked Code0 checklist supports five documented design activities. Personal verification is pending.
+The [README](../README.md) is the current runbook. Recovery details follow the historical ledger. Local MERN workflows verified. Atlas and external deployment were not tested. The tracked Code0 checklist supports three selected design activities. Akhil reported successful manual application testing. Automated checks are recorded separately.
 
 | Sequential check | Result |
 |---|---|
@@ -14,6 +14,25 @@ The [README](../README.md) is the current runbook. Recovery details follow the h
 | Direct and Vite-proxied health | HTTP 200 connected |
 
 The integration test includes invalid credentials, profile, membership, role denial, cross-project access and release rejection, module edits, invalid status jumps, mandatory fix text, rejection and retry, self-approval prevention, closure, CI failure, duplicate scoring, atomic keys, membership removal and token revocation. See backend/tests/workflow.test.js. Baseline and final checks exited. There is no evidence identifying a specific cause for the earlier interruption.
+
+## Authentication hardening verification (2026-12-18)
+
+The approved authentication and project-authorization hardening work is implemented. Registration returns the same generic 202 response for new and existing addresses and no longer signs users in automatically. Login uses comparable scrypt work for unknown accounts; versioned hashes declare their scrypt parameters, and legacy hashes are upgraded on successful login. Tokens remain valid for 24 hours, carry validated claims and a persisted session ID, and are checked against the session record on each authenticated request. `/auth/logout` revokes the current session; `/auth/logout-all` invalidates every token for the account.
+
+Authentication IP limits and normalized-account login limits use shared MongoDB-backed buckets whose persisted identifiers are hashed and whose documents expire through a TTL index. Membership additions atomically reject concurrent duplicates. Archived projects remain readable; project, issue, release, membership and comment writes are rejected until an admin explicitly reactivates the project.
+
+The final sequential plan verification completed:
+
+| Command | Observed result |
+|---|---|
+| `npm.cmd --prefix backend test` | Passed, 18/18 tests |
+| `npm.cmd --prefix backend run test:integration` | Passed, 1/1 isolated MongoDB workflow, including generic registration response, session revocation, legacy hash upgrade, concurrent shared rate-limit increments, duplicate membership race, archive restrictions and reactivation |
+| `npm.cmd --prefix frontend run build` | Passed, Vite production bundle |
+| `npm.cmd --prefix frontend run lint` | Passed, Oxlint with no warnings |
+| `npm.cmd --prefix backend run build` | Passed, backend entry-point syntax check |
+| `npm.cmd --prefix backend audit --fetch-retries=0 --fetch-timeout=10000` | Passed, zero vulnerabilities |
+
+During implementation, the first integration attempt for the rate-limit store exposed Mongoose's requirement for `updatePipeline: true`; after adding the option, the integration check passed. The archive test was corrected to use the implemented release-list/readiness endpoints and the comment endpoint's 201 response. No application services were left running.
 
 The submission tree uses backend/ and frontend/ with a single root README.md. See the Git cleanup record below. Local credentials remain ignored.
 
@@ -76,14 +95,7 @@ No Atlas connectivity, database-backed workflow, or browser end-to-end result is
 - Older risk formula/categories differ from the latest requested category thresholds; retain explainable 40/30/30 formula but use the latest category bands.
 - No database-backed or user acceptance outcomes are claimed.
 
-## Code0 activities requiring the user's participation
-
-- TODO: Use Code0 to review backend lifecycle and authorization transitions; record the actual prompt and verified outcome.
-- TODO: Use Code0 to inspect duplicate detection behavior and known limitations; record only the actual result.
-- TODO: Use Code0 to review risk and release scoring boundaries.
-- TODO: Use Code0 to review the executed test report.
-
-Do not fill these entries with inferred or fabricated activity.
+The original follow-up suggestions for additional Code0 reviews were optional. The [activity log](code0-experience.md) identifies three documented activities and their evidence.
 
 ## Recovery audit on 2026-12-18
 
@@ -106,3 +118,11 @@ A fresh Vite instance returned 200 on 5183. Backend health returned 200 connecte
 Compared all 27 scaffold files at 22c0d82 with current counterparts. Seventeen matched after normalizing line endings. Ten differed in environment examples, backend setup and tests, and the React interface and styling. Both lockfiles matched. The old backend exposed health only and the old frontend displayed that check. The active application retains the health API and expands the workflows. The prefixed folders were already absent on disk and are removed from the submission tree. Their history remains available.
 
 The two original README entries shared blob 04b0b13. Retained the updated uppercase README.md and removed the lowercase index entry. Replaced the frontend template guide with a link to the runbook. Verified a temporary export of the Git index using npm ci in each package. Root npm test passed 18/18, the isolated MongoDB suite passed 1/1, frontend production build and lint passed, backend syntax passed and both audits reported zero vulnerabilities.
+
+## Submission review on 2026-12-18
+
+Akhil reported checking controls, functions and connections, adding a member, reporting a problem and assigning work successfully. Codex separately reran the current workspace checks sequentially. All 18 backend unit and HTTP tests and the isolated MongoDB integration workflow passed. Vite built the production bundle, Oxlint passed, the backend entry point passed its syntax check and both npm audits reported zero vulnerabilities.
+
+Two screenshots show the production bundle using synthetic accounts and project data created via the API in a disposable local database. The release screen showed a score of 86 and a critical blocker. The temporary database and test listener were closed after capture. The application development servers were left running.
+
+The public GitHub repository was accessible at commit 105fd70 during review. That revision predates the local session and authorization changes and the screenshot documentation.

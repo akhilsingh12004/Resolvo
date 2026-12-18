@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { validateRequest } from './validators/request.js';
+import { MongoRateLimitStore } from './middleware/MongoRateLimitStore.js';
 import authRoutes from './routes/authRoutes.js';
 import projectRoutes from './routes/projectRoutes.js';
 import issueRoutes from './routes/issueRoutes.js';
@@ -44,8 +45,20 @@ export function createApp({
     max: 10,
     standardHeaders: true,
     legacyHeaders: false,
+    store: new MongoRateLimitStore('auth-ip'),
+  });
+  const loginAccountLimiter = rateLimit({
+    windowMs: 60_000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => typeof req.body?.email === 'string'
+      ? req.body.email.trim().toLowerCase()
+      : '<missing-email>',
+    store: new MongoRateLimitStore('login-account'),
   });
   app.use(['/api/v1/auth/login', '/api/v1/auth/register'], authLimiter);
+  app.use('/api/v1/auth/login', loginAccountLimiter);
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/projects', projectRoutes);
 

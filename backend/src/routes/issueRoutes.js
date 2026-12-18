@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getIssues, patchIssue, patchIssueStatus, postIssue, postIssueComment } from '../controllers/issueController.js';
-import { loadProjectMembership, requireProjectRole } from '../middleware/projectAccess.js';
+import { loadProjectMembership, requireProjectRole, requireWritableProject } from '../middleware/projectAccess.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { success } from '../utils/response.js';
 import Issue from '../models/Issue.js';
@@ -10,6 +10,7 @@ import { withProjectRisk } from '../services/riskScoring.js';
 
 const router = Router({ mergeParams: true });
 router.use(loadProjectMembership);
+router.use(requireWritableProject);
 router.get('/', getIssues);
 router.post('/', requireProjectRole('admin', 'developer'), postIssue);
 router.get('/:issueId', asyncHandler(async (req, res) => {

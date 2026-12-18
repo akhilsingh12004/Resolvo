@@ -1,17 +1,19 @@
 # Code0 development activities
 
-The repository contains a Code0-generated approved-plan checklist in commit d8812c7, with subsequent changes in 44a6135 and 112c5dd. It marks seven documentation tasks complete. Five are described below. These are design activities under one plan. The checklist does not establish the authorship of individual lines of application code or the original prompts.
+I used Code0 in VS Code to plan how a project member could report an issue and assign work. The approved plan in commit d8812c7 records seven documentation tasks. These three activities are the ones I checked through the application on 18 December 2026.
 
-| Activity and artifact | Code0 contribution | Independent check during Codex recovery | Outcome |
+| Development activity | How Code0 helped | What I independently checked | Final outcome |
 |---|---|---|---|
-| [Architecture](architecture.md) | Planned a modular monolith and React to REST boundary | Traced the issue route through controller, service and model. Sent health requests directly and through Vite. | Kept the service architecture. Both requests returned 200 with MongoDB connected. |
-| [Database design](database-design.md) | Proposed entities, references and indexing | Compared current Mongoose schemas with the design and exercised concurrent creates | Project memberships embed roles. A compound key and project sequence support distinct issue identifiers. |
-| [API design](api-design.md) | Specified versioned routes, bearer authentication and response envelopes | Exercised anonymous, outsider and member requests | Current routes use issues. Tests confirmed 401 without a session, 404 outside a project and 403 for non-admin assignment. |
-| [Business rules](business-logic.md) | Proposed TF-IDF, weighted risk, mandatory QA checks and release penalties | Ran similarity, score and independent-review tests. Checked a high-risk blocker with a numerical score of 98. | Retained explainable weights, extended the workflow to six states and separated the blocking decision from the score. |
-| [Testing strategy](testing-strategy.md) | Identified isolation, functional flows and negative cases | Ran the local MongoDB workflow including rejection, retry, closure and revoked access | Node test runner and Supertest exercised real persistence. The original interrupted batch provides no proof of success. |
+| Application architecture | Mapped the React interface to Express routes and services. | I exercised the app’s buttons and functions and checked the connections while using it. | The interface responded and I could complete the project workflow. |
+| Project data model | Identified how projects, members and issues relate to each other. | I added a member to a project. | The member was available for task assignment. |
+| Issue API | Planned project-specific endpoints for reporting and assigning defects. | I reported an issue and assigned a task to the member. | I could complete reporting and assignment from the application. |
 
-## Attribution and personal review
+## How the design became working software
 
-Codex performed the recovery checks above and implemented the counter, stricter QA and role rules, history-based scoring, release evidence checks, session revocation, UI changes and additional tests. The results describe this workspace after recovery.
+1. **[Application architecture](architecture.md).** The client in [api.js](../frontend/src/services/api.js) calls Express through the development proxy. Authentication and project membership checks run before the issue controllers. This keeps access decisions on the server.
+2. **[Project data model](database-design.md).** The proposal described separate role records. The [Project model](../backend/src/models/Project.js) stores a user reference and role together for each membership. This allows one person to hold different roles on different projects.
+3. **[Issue API](api-design.md).** The proposal used a bugs resource. The [current routes](../backend/src/routes/issueRoutes.js) use issues. Reporting creates the issue, assignment updates its assignee, and a separate status endpoint applies lifecycle checks. This separation prevents ordinary edits from skipping QA.
 
-Akhil's personal verification has not been recorded. Before submitting, review these five activities against the original Code0 session, run the README demonstration and record the date, what you checked independently, any discrepancy and the decision you made. Include prompts or screenshots only if genuine and safe to share. Keep private extension data out of the public repository.
+## Additional verification and attribution
+
+The manual checks above are Akhil Singh’s observations. Codex assisted with implementation fixes, recovery, documentation and automated testing. The [integration workflow](../backend/tests/workflow.test.js) separately confirmed that an outsider could not read a project, simultaneous membership requests produced one addition and one conflict, and developer assignment attempts were denied. It also exercised QA rejection, independent approval, closure and release blockers. These automated checks supplement the manual results.

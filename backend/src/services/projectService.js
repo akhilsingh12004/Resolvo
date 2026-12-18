@@ -37,15 +37,16 @@ export async function addMember(project, input) {
   const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
   const user = await User.findOne({ email });
   if (!user) throw new AppError('Registered user not found', 404, 'USER_NOT_FOUND');
-  if (project.members.some((member) => (member.user?._id || member.user).toString() === user.id)) {
-    throw new AppError('User is already a project member', 409, 'MEMBER_EXISTS');
-  }
   if (!['admin', 'developer', 'qa_tester'].includes(input.role)) {
     throw new AppError('Choose a valid project role', 400, 'VALIDATION_ERROR');
   }
-  project.members.push({ user: user._id, role: input.role });
-  await project.save();
-  return project;
+  const updated = await Project.findOneAndUpdate(
+    { _id: project._id, 'members.user': { $ne: user._id } },
+    { $push: { members: { user: user._id, role: input.role } } },
+    { returnDocument: 'after', runValidators: true },
+  );
+  if (!updated) throw new AppError('User is already a project member', 409, 'MEMBER_EXISTS');
+  return updated;
 }
 
 export async function removeMember(project, memberId) {

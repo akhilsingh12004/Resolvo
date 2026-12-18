@@ -19,19 +19,27 @@ function Logo() {
 function AuthScreen({ onAuthenticated }) {
   const [mode, setMode] = useState('login');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function submit(event) {
     event.preventDefault();
     setError('');
+    setNotice('');
     setBusy(true);
+    const registering = mode === 'register';
     const form = new FormData(event.currentTarget);
     const payload = Object.fromEntries(form.entries());
     try {
-      const result = await api(`/auth/${mode === 'login' ? 'login' : 'register'}`, {
+      const result = await api(`/auth/${registering ? 'register' : 'login'}`, {
         method: 'POST',
         body: JSON.stringify(payload),
       });
+      if (registering) {
+        setMode('login');
+        setNotice(result || 'If registration is available, you can now sign in.');
+        return;
+      }
       onAuthenticated(result);
     } catch (requestError) {
       setError(requestError.message);
@@ -52,11 +60,12 @@ function AuthScreen({ onAuthenticated }) {
           <label>Email address<input name="email" type="email" autoComplete="email" required /></label>
           <label>Password<input name="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength="8" /></label>
           {error && <p className="form-error" role="alert">{error}</p>}
+          {notice && <p className="alert alert-success" role="status">{notice}</p>}
           <button className="button button-primary button-wide" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button>
         </form>
         <p className="auth-switch">
           {mode === 'login' ? 'New to Resolvo?' : 'Already have an account?'}
-          <button className="text-button" onClick={() => { setError(''); setMode(mode === 'login' ? 'register' : 'login'); }}>
+          <button className="text-button" onClick={() => { setError(''); setNotice(''); setMode(mode === 'login' ? 'register' : 'login'); }}>
             {mode === 'login' ? 'Create account' : 'Sign in'}
           </button>
         </p>

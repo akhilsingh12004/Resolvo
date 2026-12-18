@@ -22,3 +22,10 @@ export function requireProjectRole(...roles) {
     return next();
   };
 }
+
+export function requireWritableProject(req, _res, next) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method) || req.project.status !== 'archived') {
+    return next();
+  }
+  return next(new AppError('Archived projects are read-only; reactivate the project to make changes', 409, 'PROJECT_ARCHIVED'));
+}

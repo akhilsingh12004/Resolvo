@@ -8,7 +8,7 @@ Teams can spend hours triaging duplicate reports and still ship a fix that nobod
 
 ## What you can do
 
-- Register, sign in, view your identity and sign out across sessions. Each project has its own admins, developers and QA testers.
+- Register, sign in, view your identity and sign out this session. Each project has its own admins, developers and QA testers; the API also provides account-wide sign-out.
 - Create projects, edit module suggestions, add registered members by email and assign developers. Project lists include MongoDB issue counts.
 - Report a defect with steps, expected and actual outcomes, impact, severity, priority, module and target release. Search the list, filter severity, sort by risk or priority, discuss findings and inspect activity.
 - Move issues with board buttons or drag cards. The API checks the transition and actor before persisting changes. Review current status, severity and module distributions in Analytics.
@@ -41,9 +41,23 @@ Review backend/.env locally. Keep it out of Git. No root dependency installation
 
 Run **npm.cmd run dev:backend** and **npm.cmd run dev:frontend** in separate terminals at the root. Open [Resolvo](http://localhost:5173) and check [proxied database health](http://localhost:5173/api/health). A connected database returns HTTP 200. For a non-watching backend use **npm.cmd start**. Vite's development proxy does not ship with the production bundle.
 
+## Screenshots
+
+These screenshots show the running React production build with fictional accounts and an isolated MongoDB database.
+
+**Project overview.** Five issues are at different stages of the workflow. Two are awaiting QA and one is critical.
+
+![Storefront dashboard showing five issues with their severity, risk and assigned developer](docs/screenshots/overview.png)
+
+**Release decision.** Only two of those five issues belong to version 1.0. One is closed. The open payment failure costs 10 points, so 95% coverage gives a rounded score of 86. The critical issue still blocks the release.
+
+![Release 1.0 blocked by a critical card payment failure despite a score of 86 and passing CI](docs/screenshots/release.png)
+
 ## Short demonstration
 
-1. Register three accounts in separate browser profiles. As the first user create Storefront with a Checkout module. Under Team add the second account as Developer and the third as QA Tester.
+Start with a fresh project for this single-issue walkthrough.
+
+1. Register three accounts in separate browser profiles, signing in after each registration prompt. As the first user create Storefront with a Checkout module. Under Team add the second account as Developer and the third as QA Tester.
 2. As admin create release 1.0 with 95% coverage and passing CI. With no issues it shows insufficient data. Report a critical payment failure linked to 1.0. Releases now lists its key as a blocker.
 3. Open the issue, assign the developer and inspect the severity contribution of 40. In the developer session click Refresh, open My issues, start work and submit a fix description.
 4. As QA refresh the Board, start testing, open Record QA checks and reject with a note. The issue returns to In progress. Resubmit as developer, then test again as QA, check all four gates, pass verification and close.
@@ -51,7 +65,7 @@ Run **npm.cmd run dev:backend** and **npm.cmd run dev:frontend** in separate ter
 
 ## Architecture and decisions
 
-React 19 and Vite serve the client in **frontend/**. The fetch client in frontend/src/services/api.js sends bearer tokens to an Express 4 modular monolith in **backend/**. Routes apply authentication and membership checks, controllers delegate to services, and Mongoose persists Users, Projects, Issues and Releases in MongoDB. Roles live on project memberships. Issues embed comments, transitions and QA attempts. An atomic project counter reserves issue numbers and a compound unique index protects project keys. Failed writes may leave gaps.
+Resolvo uses the MERN stack (MongoDB, Express.js, React.js and Node.js). React 19 and Vite serve the client in **frontend/**. The fetch client in frontend/src/services/api.js sends bearer tokens to an Express 4 modular monolith in **backend/**. Routes apply authentication and membership checks, controllers delegate to services, and Mongoose persists users, projects, issues, releases, sessions and rate-limit buckets in MongoDB. Roles live on project memberships. Issues embed comments, transitions and QA attempts. An atomic project counter reserves issue numbers and a compound unique index protects project keys. Failed writes may leave gaps.
 
 ### Four decisions you can inspect
 
@@ -67,7 +81,7 @@ All paths below use /api/v1. Send JSON and Authorization with a Bearer token exc
 | Methods | Paths |
 |---|---|
 | GET | /health, /auth/me, /projects, P, P/team |
-| POST | /auth/register, /auth/login, /auth/logout, /projects |
+| POST | /auth/register, /auth/login, /auth/logout, /auth/logout-all, /projects |
 | PATCH, DELETE | P (update or archive) |
 | POST, DELETE | P/members (add), P/members/:userId (remove) |
 | GET, POST | P/issues, P/releases |
@@ -95,22 +109,20 @@ Direct and proxied health returned 200 connected. A browser smoke test covered r
 
 ## AI development experience
 
-The tracked Code0 plan documents five relevant activities selected for this assessment. The following checks were performed during Codex recovery. Developer verification is still to be recorded in the [activity log](docs/code0-experience.md).
+I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) for three connected design tasks. I then tested the resulting workflows manually.
 
-| Code0 activity | Independent check and current outcome |
-|---|---|
-| Architecture plan | Followed frontend requests through Express controllers and services to MongoDB. Both health paths worked. |
-| Database design | Compared collections and indexes with Mongoose. Memberships are embedded and concurrent creates received distinct keys. |
-| API design | Exercised scoped resources with Supertest. An outsider received 404 and non-admin assignment received 403. |
-| Business rules | Tested similarity, risk boundaries, QA rejection and a release blocker despite a score of 98. |
-| Testing strategy | Ran the proposed isolated workflow with Node's test runner, Supertest and local MongoDB. |
+| Development activity | How Code0 helped | What I independently checked | Final outcome |
+|---|---|---|---|
+| Application architecture | Mapped the React interface to Express routes and services. | I exercised the app’s buttons and functions and checked the connections while using it. | The interface responded and I could complete the project workflow. |
+| Project data model | Identified how projects, members and issues relate to each other. | I added a member to a project. | The member was available for task assignment. |
+| Issue API | Planned project-specific endpoints for reporting and assigning defects. | I reported an issue and assigned a task to the member. | I could complete reporting and assignment from the application. |
 
-Codex handled recovery, fixes, additional tests, browser checks and this report. The original interrupted execution is not counted as a successful test.
+The [activity log](docs/code0-experience.md) links each task to its design document and explains how the implementation evolved. Codex assisted with recovery, fixes, automated verification and documentation. The test results above exclude the interrupted development run.
 
 ## Limitations and next steps
 
 - Atlas and deployment remain unverified. No hosted services or demo credentials are supplied. CI and coverage are manually entered. Readiness is advisory.
 - The board, dashboard and client search show up to 200 recently updated issues. Release checks include all linked issues, with a bounded project history for similarity. Add pagination and cached similarity indexes for larger teams.
-- Membership roles are assigned on addition. To change a non-owner role, remove and re-add the user. Archiving is a status change. Live updates require Refresh. Editing is limited to open and in-progress reports.
-- Passwords use salted Node scrypt. HS256 tokens expire after 24 hours. Browser sessionStorage is accessible to scripts. Successful API logout invalidates all tokens for the account. If offline, the client only clears local state. Further hardening should cover session isolation, rate limits across instances, and account recovery.
+- Membership roles are assigned on addition. To change a non-owner role, remove and re-add the user. Archived projects are read-only until an admin reactivates them through the API. Live updates require Refresh. Editing is limited to open and in-progress reports.
+- Passwords use versioned Node scrypt hashes; existing hashes are upgraded on successful login. HS256 tokens expire after 24 hours and each token is tied to a revocable database session. Browser sessionStorage is accessible to scripts. API logout revokes the current session; `/auth/logout-all` revokes all account tokens. Registration uses the same response for new and existing addresses and asks the user to sign in. Login and registration limits are shared through MongoDB; login also has a normalized-account limit. If offline, the client only clears local state. Account recovery and reducing script-accessible token exposure remain future hardening work.
 - Add automated browser coverage for drag-and-drop, mobile layouts and multi-account QA. Review access control and configuration again before production use.
