@@ -9,7 +9,7 @@ Teams can spend hours triaging duplicate reports and still ship a fix that nobod
 ## Documentation
 
 - **[Implementation walkthrough](docs/walkthrough.md)** follows a payment bug from reporting to independent QA and explains authentication, risk scoring and release decisions.
-- **[Code0 activity log](docs/code0-experience.md)** describes three design tasks, what Akhil checked independently and how the implementation evolved.
+- **[Code0 activity log](docs/code0-experience.md)** describes five design tasks, what Akhil checked independently and how the implementation evolved.
 - **[Screenshots](#screenshots)** follow a checkout bug from the initial report to the release decision, with examples of team roles, QA and analytics.
 
 The [docs folder](docs/) also contains the original design proposals for [requirements](docs/requirements.md), [architecture](docs/architecture.md), [database](docs/database-design.md), [API](docs/api-design.md), [business rules](docs/business-logic.md), [security](docs/security-design.md) and [testing](docs/testing-strategy.md). Some details changed during development. For current behavior, start with the walkthrough and [API quick reference](#api-quick-reference).
@@ -151,13 +151,15 @@ Direct and proxied health returned 200 connected. A browser smoke test covered r
 
 ## AI development experience
 
-I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) for three connected design tasks. I then tested the resulting workflows manually.
+I used the [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) with OpenRouter and GitHub Copilot CLI to plan five parts of Resolvo. I checked the core workflows manually. The table identifies where automated tests provided additional evidence.
 
 | Development activity | How Code0 helped | What I independently checked | Final outcome |
 |---|---|---|---|
 | Application architecture | Mapped the React interface to Express routes and services. | I exercised the app’s buttons and functions and checked the connections while using it. | The interface responded and I could complete the project workflow. |
 | Project data model | Identified how projects, members and issues relate to each other. | I added a member to a project. | The member was available for task assignment. |
 | Issue API | Planned project-specific endpoints for reporting and assigning defects. | I reported an issue and assigned a task to the member. | I could complete reporting and assignment from the application. |
+| Security design | Identified which project actions need membership and role checks. | I added a member and assigned work from my project account. | The integration test also confirmed that outsiders could not read the project and developers could not assign issues. |
+| Testing strategy | Broke the issue workflow into steps to test across the interface, API and database. | I exercised the controls, reported a problem and assigned work to a member. | The manual workflow succeeded. Separate browser tests covered fix submission, independent QA and closure. |
 
 The [activity log](docs/code0-experience.md) links each task to its design document and explains how the implementation evolved. Codex assisted with recovery, fixes, automated verification and documentation. The test results above exclude the interrupted development run.
 
