@@ -10,7 +10,7 @@ Teams can spend hours triaging duplicate reports and still ship a fix that nobod
 
 - **[Implementation walkthrough](docs/walkthrough.md)** follows a payment bug from reporting to independent QA and explains authentication, risk scoring and release decisions.
 - **[Code0 activity log](docs/code0-experience.md)** describes three design tasks, what Akhil checked independently and how the implementation evolved.
-- **[Screenshots](#screenshots)** show the project dashboard and why a release scoring 86 can still be blocked.
+- **[Screenshots](#screenshots)** follow a checkout bug from the initial report to the release decision, with examples of team roles, QA and analytics.
 
 The [docs folder](docs/) also contains the original design proposals for [requirements](docs/requirements.md), [architecture](docs/architecture.md), [database](docs/database-design.md), [API](docs/api-design.md), [business rules](docs/business-logic.md), [security](docs/security-design.md) and [testing](docs/testing-strategy.md). Some details changed during development. For current behavior, start with the walkthrough and [API quick reference](#api-quick-reference).
 
@@ -51,15 +51,47 @@ Run **npm.cmd run dev:backend** and **npm.cmd run dev:frontend** in separate ter
 
 ## Screenshots
 
-These screenshots show the running React production build with demo accounts and sample issues in an isolated MongoDB database.
+These eight screenshots come from the running React production build with sample Storefront data in an isolated MongoDB database. Select any image to see it at full size.
 
-**Project overview.** Five issues are at different stages of the workflow. Two are awaiting QA and one is critical.
+### Project overview
 
-![Storefront dashboard showing five issues with their severity, risk and assigned developer](docs/screenshots/overview.png)
+Akhil Singh sees five issues across Storefront. Two are awaiting QA, and one critical payment failure needs attention.
 
-**Release decision.** Only two of those five issues belong to version 1.0. One is closed. The open payment failure costs 10 points, so 95% coverage gives a rounded score of 86. The critical issue still blocks the release.
+![Storefront overview showing five issues, their status, risk and assignee](docs/screenshots/overview.png)
 
-![Release 1.0 blocked by a critical card payment failure despite a score of 86 and passing CI](docs/screenshots/release.png)
+### From report to tracked issue
+
+A customer requests a second one-time password (OTP) during checkout. The new code arrives, but the payment page rejects it as expired. Akhil records the steps and links the report to release 1.0.
+
+| Report form | Saved issue |
+|---|---|
+| ![Payment report with reproduction steps, expected and actual results, priority and target release](docs/screenshots/report.png) | ![Saved payment issue showing risk contributions, assignment controls, discussion and activity](docs/screenshots/issue-details.png) |
+| The developer can reproduce the failure from the report. | The risk score of 40 comes entirely from critical severity. No similar reports contributed to this score. |
+
+### Issue board
+
+The payment bug is still open. Atul Singh is working on delivery charges, the PDF receipt fix is ready for QA, and a password reset fix is in testing. The board scrolls horizontally to the final Closed column.
+
+![First five board columns with four active issues and actions for moving or reopening cards](docs/screenshots/board.png)
+
+### Independent QA
+
+The password reset email promises a 30-minute window, but the original link expired after five minutes. The reviewer records checks on both sides of the expiry time before approving the fix.
+
+![Verification form with all four QA checks selected and notes on expiry and link reuse](docs/screenshots/qa-checks.png)
+
+### Team and analytics
+
+| Who owns the work? | Where are defects concentrated? |
+|---|---|
+| ![Storefront team listing Akhil Singh as admin, Atul Singh as developer and Neha Sharma as QA tester](docs/screenshots/team.png) | ![Issue charts by severity, status and module showing three checkout issues](docs/screenshots/analytics.png) |
+| Project roles separate development and independent verification. | Checkout accounts for three of the five issues, making it a useful place to focus regression testing. |
+
+### Release decision
+
+Only two of the five issues belong to version 1.0. One is closed. The open payment failure costs 10 points, so 95% coverage gives a rounded score of 86. **The critical issue still blocks the release**, even with passing CI.
+
+![Release 1.0 blocked by the card payment failure despite a score of 86 and passing CI](docs/screenshots/release.png)
 
 ## Short demonstration
 
